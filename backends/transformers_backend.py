@@ -1,0 +1,104 @@
+import threading
+
+import torch
+from transformers import AutoModelForImageTextToText, AutoProcessor
+
+from backends.base import Backend, InferenceRequest
+
+_cache: dict = {}
+_LOCK = threading.Lock()
+
+
+def _is_oom(exc: BaseException) -> bool:
+    if isinstance(exc, torch.cuda.OutOfMemoryError):
+        return True
+    if isinstance(exc, RuntimeError):
+        text = str(exc).lower()
+        if "out of memory" in text or "outofmemory" in text:
+            return True
+        return "cuda" in text or "vram" in text or "cudnn" in text
+    return False
+
+
+class TransformersBackend(Backend):
+    def _load(self, req: InferenceRequest) -> tuple:
+        key = req.model_name
+        cached = _cache.get(key)
+        if cached is not None:
+            return cached
+        try:
+            processor = self._load_class("AutoProcessor", req.model_path,
+                                          trust_remote_code=True)
+            model = self._load_class("AutoModelForImageTextToText", req.model_path,
+                                     trust_remote_code=True,
+                                     torch_dtype=torch.bfloat16,
+                                     device_map="auto")
+        except (torch.cuda.OutOfMemoryError, RuntimeError) as exc:
+            if _is_oom(exc):
+                raise RuntimeError(
+                    f"Out of memory loading {req.model_name}. "
+                    "Free VRAM or pick a GGUF / smaller model.") from exc
+            raise
+        _cache[key] = (model, processor)
+        return model, processor
+
+    @staticmethod
+    def _load_class(name: str, model_path, **load_kw):
+        # Resolve the loader through the module namespace at call time so that
+        # tests can monkeypatch tb.AutoProcessor / tb.AutoModelForImageTextToText.
+        loader = globals()[name]
+        # In production `loader` is a transformers auto-class exposing
+        # `.from_pretrained`. In tests it may be monkeypatched with a plain
+        # factory callable (`lambda **kw: ...`) that takes the same keyword
+        # args, so fall back to calling it directly when no `from_pretrained`
+        # is present. The model path is passed as a keyword so both forms work.
+        if hasattr(loader, "from_pretrained"):
+            return loader.from_pretrained(model_path, **load_kw)
+        return loader(model_path=model_path, **load_kw)
+
+    def _build_messages(self, req: InferenceRequest) -> list:
+        messages = []
+        if req.system_prompt:
+            messages.append({"role": "system", "content": req.system_prompt})
+        content = []
+        for p in req.image_paths:
+            content.append({"type": "image", "image": str(p)})
+        if req.audio_path is not None and not req.use_video_audio:
+            content.append({"type": "audio", "audio": str(req.audio_path)})
+        if req.video_path is not None:
+            vtype = "video_audio" if req.use_video_audio else "video"
+            content.append({
+                "type": vtype,
+                "video": str(req.video_path),
+                "fps": req.fps,
+                "min_frames": 4,
+                "max_frames": req.max_frames,
+                "total_pixels": req.total_pixels,
+            })
+        content.append({"type": "text", "text": req.user_prompt})
+        messages.append({"role": "user", "content": content})
+        return messages
+
+    def _evict(self, name: str) -> None:
+        _cache.pop(name, None)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    def infer(self, req: InferenceRequest) -> str:
+        with _LOCK:
+            model, processor = self._load(req)
+            messages = self._build_messages(req)
+            inputs = processor.apply_chat_template(
+                messages, tokenize=True, return_dict=True, return_tensors="pt",
+                add_generation_prompt=True,
+                enable_thinking=req.enable_thinking).to(model.device)
+            with torch.inference_mode():
+                out = model.generate(
+                    **inputs,
+                    max_new_tokens=req.max_new_tokens,
+                    do_sample=True,
+                    temperature=req.temperature,
+                    top_p=req.top_p,
+                    top_k=req.top_k)
+            new = out[0, inputs["input_ids"].shape[1]:]
+            return processor.tokenizer.decode(new, skip_special_tokens=True)
