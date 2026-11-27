@@ -10,19 +10,6 @@ from backends.gguf_backend import GGUFBackend
 from backends.transformers_backend import TransformersBackend
 
 
-class _ComboOptions(tuple):
-    """A COMBO options list that also exposes an 'options' key, so
-    ``spec["options"]`` and ``spec[0]`` both work."""
-
-    def __new__(cls, options):
-        return super().__new__(cls, options)
-
-    def __getitem__(self, key):
-        if key == "options":
-            return list(self)
-        return super().__getitem__(key)
-
-
 class WEMMVideo:
     """ComfyUI node running WeMM-Video omni inference."""
 
@@ -36,7 +23,7 @@ class WEMMVideo:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": _ComboOptions(sorted(model_manager.MODELS)),
+                "model": ("COMBO", {"options": sorted(model_manager.MODELS)}),
                 "system_prompt": ("STRING", {"default": "", "multiline": True}),
                 "user_prompt": ("STRING", {"default": "", "multiline": True}),
                 "max_new_tokens": ("INT", {"default": 512, "min": 1, "max": 4096}),
