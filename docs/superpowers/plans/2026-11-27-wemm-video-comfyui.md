@@ -479,8 +479,8 @@ def make_node(): return W.WEMMVideo()
 def test_input_types_shape():
     it = W.WEMMVideo.INPUT_TYPES()
     assert "model" in it["required"]
-    assert it["required"]["model"]["options"] == sorted(set(__import__("model_manager").MODELS)), \
-        it["required"]["model"]["options"]
+    assert it["required"]["model"][1]["options"] == sorted(set(__import__("model_manager").MODELS)), \
+        it["required"]["model"][1]["options"]
     assert "images" in it["optional"] and "video" in it["optional"] and "audio" in it["optional"]
 
 def test_run_requires_prompt_or_media():
