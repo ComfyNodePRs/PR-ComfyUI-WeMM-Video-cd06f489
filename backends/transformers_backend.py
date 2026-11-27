@@ -14,9 +14,8 @@ def _is_oom(exc: BaseException) -> bool:
         return True
     if isinstance(exc, RuntimeError):
         text = str(exc).lower()
-        if "out of memory" in text or "outofmemory" in text:
-            return True
-        return "cuda" in text or "vram" in text or "cudnn" in text
+        return ("out of memory" in text or "outofmemory" in text
+                or "cuda error: out of memory" in text)
     return False
 
 
@@ -80,7 +79,13 @@ class TransformersBackend(Backend):
         return messages
 
     def _evict(self, name: str) -> None:
-        _cache.pop(name, None)
+        # Mutate the cache under the same lock that guards the
+        # miss -> load -> cache-write sequence in infer(), so an evict
+        # issued while another thread is mid-load is not silently lost.
+        with _LOCK:
+            _cache.pop(name, None)
+        # empty_cache() is slow and does not touch the cache, so keep it
+        # outside the lock.
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
