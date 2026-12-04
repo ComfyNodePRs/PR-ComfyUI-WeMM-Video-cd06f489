@@ -1,5 +1,6 @@
 """Model registry, path resolution, and auto-download for WeMM-Video models."""
 
+import json
 import os
 from pathlib import Path
 
@@ -48,10 +49,33 @@ def model_dir(name: str) -> Path:
     return get_omni_dir() / name
 
 
+def _bf16_missing_files(d: Path) -> list[str]:
+    """Expected files for a bf16 checkpoint that are absent (or unreadable).
+
+    A half-finished HF download (e.g. an ENOSPC abort) leaves config.json in
+    place while the big weight shards are missing, so config.json alone must
+    not count as "downloaded": every shard named in the safetensors index
+    must exist.
+    """
+    if not (d / "config.json").is_file():
+        return ["config.json"]
+    index = d / "model.safetensors.index.json"
+    if index.is_file():
+        try:
+            weight_map = json.loads(index.read_text()).get("weight_map", {})
+        except (ValueError, OSError):
+            return ["model.safetensors.index.json (unparseable)"]
+        return sorted(shard for shard in set(weight_map.values())
+                      if not (d / shard).is_file())
+    if not any(d.glob("*.safetensors")):
+        return ["*.safetensors"]
+    return []
+
+
 def is_downloaded(name: str) -> bool:
     d = model_dir(name)
     if get_kind(name) == "bf16":
-        return (d / "config.json").is_file()
+        return not _bf16_missing_files(d)
     return all((d / f).is_file() for f in REQUIRED_GGUF_FILES)
 
 
@@ -64,9 +88,7 @@ def ensure_downloaded(name: str) -> Path:
             kwargs["allow_patterns"] = ["*.gguf"]
         snapshot_download(**kwargs)
     if not is_downloaded(name):
-        if info["kind"] == "bf16":
-            missing = ["config.json"] if not (d / "config.json").is_file() else []
-        else:
-            missing = [f for f in REQUIRED_GGUF_FILES if not (d / f).is_file()]
-        raise RuntimeError(f"Incomplete WeMM download: missing {missing}")
+        missing = (_bf16_missing_files(d) if info["kind"] == "bf16"
+                   else [f for f in REQUIRED_GGUF_FILES if not (d / f).is_file()])
+        raise RuntimeError(f"Incomplete WeMM download for {name}: missing {missing}")
     return d
