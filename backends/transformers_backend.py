@@ -42,6 +42,32 @@ def _install_kernels_shim() -> None:
         hk.use_kernelized_func = noop_use_kernelized_func
 
 
+def _patch_wemm_remote_cache() -> None:
+    """Add ``get_query_offset`` to WeMM's vendored cache class when missing.
+
+    WeMM-Video's remote ``modeling_wemm.py`` defines ``Qwen3_5DynamicCache``
+    as a bare class (no ``Cache`` base), written against transformers 5.2, so
+    it lacks ``get_query_offset``. Hosts on newer transformers (5.25+) call
+    ``cache.get_query_offset(layer_idx)`` from ``masking_utils`` and raise
+    ``AttributeError`` without it. The standard semantics for non-MTP caches
+    are simply ``get_seq_length(layer_idx)``. Scans imported remote modules;
+    idempotent and a no-op when the class already defines the method.
+    """
+    import sys
+
+    for mod in list(sys.modules.values()):
+        cls = getattr(mod, "Qwen3_5DynamicCache", None)
+        if cls is None or not isinstance(cls, type):
+            continue
+        if "get_query_offset" in cls.__dict__:
+            continue
+
+        def get_query_offset(self, layer_idx=0):
+            return self.get_seq_length(layer_idx)
+
+        setattr(cls, "get_query_offset", get_query_offset)
+
+
 def _is_oom(exc: BaseException) -> bool:
     if isinstance(exc, torch.cuda.OutOfMemoryError):
         return True
@@ -76,6 +102,9 @@ class TransformersBackend(Backend):
                     f"Out of memory loading {req.model_name}. "
                     "Free VRAM or pick a GGUF / smaller model.") from exc
             raise
+        # The model load is what imports WeMM's remote code; patch the
+        # vendored cache class before the first forward/generate runs.
+        _patch_wemm_remote_cache()
         _cache[key] = (model, processor)
         return model, processor
 

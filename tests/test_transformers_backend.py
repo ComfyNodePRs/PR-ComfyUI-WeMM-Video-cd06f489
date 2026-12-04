@@ -53,17 +53,61 @@ def test_kernels_shim_neutralizes_strict_decorator(monkeypatch):
     tb._install_kernels_shim()  # idempotent
     assert ti.use_kernelized_func is first
 
-def test_load_installs_kernels_shim_before_from_pretrained(monkeypatch):
+def test_load_installs_shims_in_order(monkeypatch):
     tb._cache.clear()
     order = []
     monkeypatch.setattr(tb, "_install_kernels_shim", lambda: order.append("shim"))
+    monkeypatch.setattr(tb, "_patch_wemm_remote_cache",
+                        lambda: order.append("cache-patch"))
     class _Fake: pass
     monkeypatch.setattr(tb, "AutoProcessor", lambda **kw: order.append("proc") or _Fake())
     monkeypatch.setattr(tb, "AutoModelForImageTextToText",
                         lambda **kw: order.append("model") or _Fake())
     tb.TransformersBackend()._load(req())
-    assert order[0] == "shim"
-    assert "proc" in order and "model" in order
+    # shim first (before remote code imports), cache patch after the model
+    # load (that is when the remote module enters sys.modules).
+    assert order == ["shim", "proc", "model", "cache-patch"]
+
+def test_patch_wemm_remote_cache_adds_get_query_offset():
+    # The WeMM remote code defines Qwen3_5DynamicCache as a bare class (no
+    # Cache base), written against transformers 5.2. Newer hosts (5.25+)
+    # call cache.get_query_offset(layer_idx) from masking_utils; the
+    # standard semantics for non-MTP caches are get_seq_length(layer_idx).
+    import sys as _sys
+    import types as _types
+    mod = _types.ModuleType("wemm_test_remote")
+    class _FakeWemmCache:
+        def get_seq_length(self, layer_idx=0):
+            return 7
+    mod.Qwen3_5DynamicCache = _FakeWemmCache
+    _sys.modules["wemm_test_remote"] = mod
+    try:
+        assert "get_query_offset" not in _FakeWemmCache.__dict__
+        tb._patch_wemm_remote_cache()
+        inst = _FakeWemmCache()
+        assert inst.get_query_offset(1) == 7
+        first = _FakeWemmCache.__dict__["get_query_offset"]
+        tb._patch_wemm_remote_cache()  # idempotent: no error, same function
+        assert _FakeWemmCache.__dict__["get_query_offset"] is first
+    finally:
+        del _sys.modules["wemm_test_remote"]
+
+def test_patch_wemm_remote_cache_skips_when_already_defined():
+    import sys as _sys
+    import types as _types
+    mod = _types.ModuleType("wemm_test_remote2")
+    class _FakeWemmCache:
+        def get_seq_length(self, layer_idx=0):
+            return 7
+        def get_query_offset(self, layer_idx=0):
+            return -1
+    mod.Qwen3_5DynamicCache = _FakeWemmCache
+    _sys.modules["wemm_test_remote2"] = mod
+    try:
+        tb._patch_wemm_remote_cache()
+        assert _FakeWemmCache().get_query_offset(0) == -1  # untouched
+    finally:
+        del _sys.modules["wemm_test_remote2"]
 
 def test_infer_uses_cache_and_decodes_slice(monkeypatch):
     tb._cache.clear()
