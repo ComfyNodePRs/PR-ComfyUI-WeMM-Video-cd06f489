@@ -8,6 +8,7 @@ torchvision
 pillow
 soundfile
 av
+torchcodec
 scipy
 numpy
 requests
