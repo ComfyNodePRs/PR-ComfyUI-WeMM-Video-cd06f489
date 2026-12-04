@@ -27,6 +27,44 @@ def test_build_messages_video_audio_type():
     assert item["type"] == "video_audio" and item["video"] == "/v.mp4"
     assert item["max_frames"] == 16 and item["total_pixels"] == 262144
 
+def test_kernels_shim_neutralizes_strict_decorator(monkeypatch):
+    # Reproduce the kernels>=0.19 behavior that rejects plain functions
+    # passed to @use_kernelized_func (the WeMM-Video modeling code does
+    # exactly this at import time).
+    import transformers.integrations as ti
+    def strict(*fns, **kwargs):
+        for fn in fns:
+            if not hasattr(fn, "kernel_layer_name"):
+                raise ValueError(
+                    f"Function `{fn.__name__}` is not decorated with "
+                    "@use_kernel_forward_from_hub and cannot be used with @use_kernelized_func")
+        def decorator(cls):
+            return cls
+        return decorator
+    monkeypatch.setattr(ti, "use_kernelized_func", strict, raising=False)
+    with pytest.raises(ValueError):
+        strict(lambda x: x)
+    tb._install_kernels_shim()
+    class Attn:
+        def f(self): pass
+    assert ti.use_kernelized_func is not strict
+    assert ti.use_kernelized_func(lambda x: x)(Attn) is Attn
+    first = ti.use_kernelized_func
+    tb._install_kernels_shim()  # idempotent
+    assert ti.use_kernelized_func is first
+
+def test_load_installs_kernels_shim_before_from_pretrained(monkeypatch):
+    tb._cache.clear()
+    order = []
+    monkeypatch.setattr(tb, "_install_kernels_shim", lambda: order.append("shim"))
+    class _Fake: pass
+    monkeypatch.setattr(tb, "AutoProcessor", lambda **kw: order.append("proc") or _Fake())
+    monkeypatch.setattr(tb, "AutoModelForImageTextToText",
+                        lambda **kw: order.append("model") or _Fake())
+    tb.TransformersBackend()._load(req())
+    assert order[0] == "shim"
+    assert "proc" in order and "model" in order
+
 def test_infer_uses_cache_and_decodes_slice(monkeypatch):
     tb._cache.clear()
     loads = []

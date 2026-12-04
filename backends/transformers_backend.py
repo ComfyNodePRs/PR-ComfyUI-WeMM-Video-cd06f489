@@ -9,6 +9,39 @@ _cache: dict = {}
 _LOCK = threading.Lock()
 
 
+def _install_kernels_shim() -> None:
+    """Neutralize a strict ``use_kernelized_func`` before WeMM remote code imports.
+
+    WeMM-Video's ``modeling_wemm.py`` decorates a plain, undecorated
+    ``apply_rotary_pos_emb`` with ``@use_kernelized_func``. Hosts that ship
+    ``kernels >= 0.19`` (e.g. transformers 5.25) validate that the function
+    was registered via ``@use_kernel_forward_from_hub`` and raise ``ValueError``
+    at module-import time. Transformers' own fallback for a missing ``kernels``
+    package is a no-op decorator, which is the behavior the model code was
+    written and tested against. Idempotent: safe to call on every load.
+    """
+    try:
+        import transformers.integrations as ti
+    except Exception:
+        return
+    if getattr(getattr(ti, "use_kernelized_func", None), "_wemm_noop", False):
+        return
+
+    def noop_use_kernelized_func(*args, **kwargs):
+        def decorator(cls):
+            return cls
+        return decorator
+
+    noop_use_kernelized_func._wemm_noop = True
+    ti.use_kernelized_func = noop_use_kernelized_func
+    try:
+        import transformers.integrations.hub_kernels as hk
+    except Exception:
+        return
+    if not getattr(getattr(hk, "use_kernelized_func", None), "_wemm_noop", False):
+        hk.use_kernelized_func = noop_use_kernelized_func
+
+
 def _is_oom(exc: BaseException) -> bool:
     if isinstance(exc, torch.cuda.OutOfMemoryError):
         return True
@@ -25,6 +58,7 @@ class TransformersBackend(Backend):
         cached = _cache.get(key)
         if cached is not None:
             return cached
+        _install_kernels_shim()
         try:
             processor = self._load_class("AutoProcessor", req.model_path,
                                           trust_remote_code=True)
