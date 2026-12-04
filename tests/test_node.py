@@ -11,6 +11,9 @@ def test_input_types_shape():
     assert it["required"]["model"][1]["options"] == sorted(set(__import__("model_manager").MODELS)), \
         it["required"]["model"][1]["options"]
     assert "images" in it["optional"] and "video" in it["optional"] and "audio" in it["optional"]
+    # The node must be runnable standalone (no other output node in the graph)
+    # and its text must surface in the UI results panel.
+    assert W.WEMMVideo.OUTPUT_NODE is True
 
 def test_run_requires_prompt_or_media():
     with pytest.raises(ValueError, match="prompt or media"):

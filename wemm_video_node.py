@@ -17,7 +17,10 @@ class WEMMVideo:
     RETURN_NAMES = ("text",)
     FUNCTION = "run"
     CATEGORY = "WeMM-Video"
-    OUTPUT_NODE = False
+    # Must be True: a workflow whose only result is this node's text would
+    # otherwise be rejected by ComfyUI ("prompt has no outputs"), and setting
+    # it lets the generated text surface in the UI results panel.
+    OUTPUT_NODE = True
 
     @classmethod
     def INPUT_TYPES(cls):
