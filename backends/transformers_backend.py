@@ -65,7 +65,11 @@ class TransformersBackend(Backend):
             model = self._load_class("AutoModelForImageTextToText", req.model_path,
                                      trust_remote_code=True,
                                      torch_dtype=torch.bfloat16,
-                                     device_map="auto")
+                                     device_map="auto",
+                                     # Disable post-load hub-kernelization: it downloads
+                                     # community kernels from the hub (401 on mirrors) and
+                                     # the WeMM modeling code is not kernels-compatible.
+                                     use_kernels=False)
         except (torch.cuda.OutOfMemoryError, RuntimeError) as exc:
             if _is_oom(exc):
                 raise RuntimeError(

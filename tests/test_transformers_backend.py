@@ -98,3 +98,6 @@ def test_infer_uses_cache_and_decodes_slice(monkeypatch):
     assert out1 == "45"  # decodes tokens after the 3 prompt tokens
     load_calls = [x for x in loads if isinstance(x, tuple)]
     assert len(load_calls) == 1
+    # Kernels must stay off: post-load kernelization downloads community
+    # kernels from the hub and the WeMM modeling code is not kernels-compatible.
+    assert load_calls[0][1].get("use_kernels") is False
