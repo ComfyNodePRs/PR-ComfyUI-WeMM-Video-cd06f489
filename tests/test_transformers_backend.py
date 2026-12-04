@@ -109,6 +109,34 @@ def test_patch_wemm_remote_cache_skips_when_already_defined():
     finally:
         del _sys.modules["wemm_test_remote2"]
 
+def test_warns_on_unverified_transformers_version(monkeypatch, caplog):
+    # The WeMM remote code is verified against 5.2.0; other major.minor
+    # versions (e.g. 5.25) silently corrupt generation, so the backend must
+    # warn loudly instead of failing.
+    import logging
+    import transformers
+
+    monkeypatch.setattr(tb, "_warned_version", False, raising=False)
+    monkeypatch.setattr(transformers, "__version__", "5.25.1", raising=False)
+    with caplog.at_level(logging.WARNING):
+        tb._warn_if_unverified_transformers()
+    assert "5.2.0" in caplog.text and "5.25.1" in caplog.text
+
+    # Verified version: no warning.
+    monkeypatch.setattr(tb, "_warned_version", False, raising=False)
+    monkeypatch.setattr(transformers, "__version__", "5.2.0", raising=False)
+    with caplog.at_level(logging.WARNING):
+        tb._warn_if_unverified_transformers()
+    assert "transformers 5.2.0 detected" not in caplog.text
+
+    # Warns at most once per process.
+    monkeypatch.setattr(transformers, "__version__", "5.25.1", raising=False)
+    with caplog.at_level(logging.WARNING):
+        tb._warn_if_unverified_transformers()  # first call warns...
+        tb._warn_if_unverified_transformers()  # ...second is silent
+    assert caplog.text.count("Install the verified stack") == 1
+
+
 def test_infer_uses_cache_and_decodes_slice(monkeypatch):
     tb._cache.clear()
     loads = []

@@ -41,10 +41,13 @@ def test_run_routes_to_correct_backend(monkeypatch, tmp_path):
                    max_new_tokens=10, temperature=0.7, top_p=0.9, top_k=50,
                    enable_thinking=False, fps=1.0, max_frames=4, total_pixels=262144,
                    gpu_layers=0, context_size=8192, threads=4, images=imgs)
-    assert out == ("bf16-out",) and captured["kind"] == "bf16"
+    # ComfyUI 0.47 only records history outputs / sends "executed" when the
+    # node returns a ui payload, so the text must ride in both places.
+    assert out == {"ui": {"text": ("bf16-out",)}, "result": ("bf16-out",)}
+    assert captured["kind"] == "bf16"
     assert captured["req"].user_prompt == "q" and captured["req"].image_paths
     out2 = node.run(model="WeMM-Video-2B-GGUF", system_prompt="s", user_prompt="q",
                     max_new_tokens=10, temperature=0.7, top_p=0.9, top_k=50,
                     enable_thinking=False, fps=1.0, max_frames=4, total_pixels=262144,
                     gpu_layers=0, context_size=8192, threads=4)
-    assert out2 == ("gguf-out",) and captured["kind"] == "gguf"
+    assert out2 == {"ui": {"text": ("gguf-out",)}, "result": ("gguf-out",)} and captured["kind"] == "gguf"

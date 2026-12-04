@@ -1,4 +1,6 @@
-transformers>=5.2
+# Pinned to the exact version the WeMM-Video remote code is verified against.
+# Newer transformers (e.g. 5.25) silently corrupt generation output.
+transformers==5.2.0
 accelerate>=1.0
 huggingface_hub>=0.24
 torch>=2.10

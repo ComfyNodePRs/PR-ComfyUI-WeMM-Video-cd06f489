@@ -90,4 +90,7 @@ class WEMMVideo:
             text = backend.infer(req)
         finally:
             media_utils.clean_dir(tmp)
-        return (text,)
+        # ComfyUI 0.47 only records history outputs and sends the "executed"
+        # message when the node returns a ui payload, so the text must be
+        # carried in both the ui dict and the result tuple.
+        return {"ui": {"text": (text,)}, "result": (text,)}

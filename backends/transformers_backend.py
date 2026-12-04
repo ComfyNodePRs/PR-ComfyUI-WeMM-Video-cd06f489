@@ -1,3 +1,4 @@
+import logging
 import threading
 
 import torch
@@ -5,8 +6,42 @@ from transformers import AutoModelForImageTextToText, AutoProcessor
 
 from backends.base import Backend, InferenceRequest
 
+logger = logging.getLogger(__name__)
+
 _cache: dict = {}
 _LOCK = threading.Lock()
+
+# The WeMM-Video remote code is only verified against transformers 5.2.x.
+# Newer releases (observed: 5.25) silently corrupt generation output
+# (garbled / whitespace-only tokens), so warn loudly on any other
+# major.minor version.
+_VERIFIED_TRANSFORMERS = (5, 2)
+_warned_version = False
+
+
+def _warn_if_unverified_transformers() -> None:
+    """Warn once per process if the host transformers version is not the
+    vendor-verified 5.2.x, whose generation internals the remote code
+    expects."""
+    global _warned_version
+    if _warned_version:
+        return
+    _warned_version = True
+    try:
+        import transformers
+    except Exception:
+        return
+    try:
+        major, minor = (int(p) for p in transformers.__version__.split(".")[:2])
+    except ValueError:
+        return
+    if (major, minor) != _VERIFIED_TRANSFORMERS:
+        logger.warning(
+            "[WeMM-Video] transformers %s detected; the WeMM-Video remote "
+            "code is verified against 5.2.0 only. Newer versions (e.g. 5.25) "
+            "can produce garbled output. Install the verified stack: "
+            "pip install 'transformers==5.2.0'",
+            transformers.__version__)
 
 
 def _install_kernels_shim() -> None:
@@ -84,6 +119,7 @@ class TransformersBackend(Backend):
         cached = _cache.get(key)
         if cached is not None:
             return cached
+        _warn_if_unverified_transformers()
         _install_kernels_shim()
         try:
             processor = self._load_class("AutoProcessor", req.model_path,
