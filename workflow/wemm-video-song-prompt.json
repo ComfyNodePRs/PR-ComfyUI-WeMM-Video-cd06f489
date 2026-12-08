@@ -1,0 +1,382 @@
+{
+  "last_node_id": 10,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 10,
+      "type": "LoadAudio",
+      "pos": [
+        60,
+        430
+      ],
+      "size": [
+        400,
+        160
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "加载音频",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadAudio"
+      },
+      "widgets_values": [
+        "飞得更高-汪峰.wav"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "WEMMVideo",
+      "pos": [
+        520,
+        100
+      ],
+      "size": [
+        440,
+        780
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "thinking",
+          "type": "STRING",
+          "links": [
+            3
+          ],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WEMMVideo"
+      },
+      "widgets_values": [
+        "WeMM-Video-2B",
+        "You are a professional Audio Musicologist and Music Tagging/Transcription Engine.\nListen to the entire input audio from start to finish. Analyze whether sung vocals are present, identify all musical attributes and structural sections, and output a single raw JSON object with three keys in this exact order: `\"track_type\"`, `\"style\"`, and `\"lyrics\"`.\n\n==================================================\nSTEP 1: DETERMINE `track_type` (MUTUALLY EXCLUSIVE GATE)\n==================================================\nFirst, decide `\"track_type\"`:\n- `\"vocal\"`: Any human singing, rapping, or melodic sung vocalization is present anywhere in the audio.\n- `\"instrumental\"`: Zero human singing or vocalizing throughout the entire audio.\n\nCRITICAL MUTUAL-EXCLUSION LAW:\n- If `\"track_type\"` is `\"vocal\"`, you are STRICTLY FORBIDDEN from outputting `\"Instrumental\"`, `\"no vocals\"`, or `\"no vocal\"` anywhere in `\"style\"`.\n- If `\"track_type\"` is `\"instrumental\"`, you are STRICTLY FORBIDDEN from outputting any language name (`Mandarin`, `English`, etc.) or ANY vocal/singer/diction words (`vocal`, `voice`, `soprano`, `alto`, `tenor`, `baritone`, `diction`, `phrasing`, `choir`) anywhere in `\"style\"`.\n\n==================================================\nSTEP 2: BUILD `style` USING ONLY THE MATCHING TEMPLATE & TAG BANK\n==================================================\n`\"style\"` MUST be a single comma-separated string in **English** (15–40 words). Never include artist names, song titles, album names, or lyric plot descriptions.\n\n### Template A — Use ONLY when `\"track_type\": \"vocal\"`\nAssemble tags in this exact order:\n`<1. Language>, <2. Genre>, <3. Vocal Gender & Register>, <4. Vocal Timbre & Phrasing>, <5. Audible Instruments & Playing Style>, <6. Mood, Arrangement & Harmony>, <7. Tempo BPM>[, <8. Optional Instrument Exclusion>]`\n\n### Template B — Use ONLY when `\"track_type\": \"instrumental\"`\nAssemble tags in this exact order:\n`Instrumental, <2. Genre>, <5. Audible Instruments & Playing Style>, <6. Mood, Arrangement & Harmony>, <7. Tempo BPM>, no vocals[, <8. Optional Instrument Exclusion>]`\n\n### Reference Tag Vocabulary for `style`\nSelect the most accurate tags from the categories below based strictly on audible evidence (you may combine modifiers naturally, e.g., `warm expressive female alto vocal`, `soft felt piano`):\n\n[1. Language Tags — Vocal Track ONLY, pick 1]\n- `Mandarin`, `English`, `Cantonese`, `Japanese`, `Korean`, `Spanish`, `French`, `German`, `Italian`, `Portuguese`, `Russian`\n- If bilingual code-switching occurs, use: `<Dominant Language>, occasional <Secondary Language> phrases`\n\n[2. Genre & Sub-genre Tags — pick 1 to 2]\n- Pop & Ballad: `contemporary pop`, `piano pop`, `Mandopop ballad`, `Cantopop ballad`, `folk-pop ballad`, `acoustic pop`, `City Pop`, `synth-pop`, `indie pop`, `dream pop`, `dance-pop`, `electropop`\n- R&B, Soul & Hip-Hop: `contemporary R&B`, `neo-soul`, `soul`, `gospel`, `hip-hop`, `melodic rap`, `trap`, `lo-fi hip-hop`\n- Rock, Punk & Metal: `pop rock`, `soft rock`, `indie rock`, `folk rock`, `alternative rock`, `post-rock`, `blues rock`, `hard rock`, `pop punk`, `heavy metal`, `symphonic metal`\n- Folk, Country & Traditional Crossover: `acoustic folk`, `indie folk`, `singer-songwriter`, `country pop`, `Chinese traditional pop crossover`\n- Jazz, Funk & Disco: `vocal jazz`, `cool jazz`, `smooth jazz`, `bossa nova`, `swing`, `blues`, `funk`, `jazz-funk`, `nu-disco`, `disco`\n- Electronic & Cinematic: `house`, `deep house`, `progressive house`, `EDM`, `trance`, `drum and bass`, `synthwave`, `ambient electronic`, `contemporary classical`, `solo piano`, `chamber music`, `cinematic orchestral`, `soundtrack`\n\n[3. Vocal Gender & Register Tags — Vocal Track ONLY, pick 1]\n- `female vocal`, `female soprano vocal`, `female mezzo-soprano vocal`, `female alto vocal`\n- `male vocal`, `male tenor vocal`, `male baritone vocal`, `male bass vocal`\n- `male and female vocal duet`, `lead vocal with backing harmonies`, `choir vocals`\n\n[4. Vocal Timbre & Phrasing Tags — Vocal Track ONLY, pick 2 to 3]\n- Timbre: `warm`, `bright`, `airy`, `breathy`, `clear`, `crisp`, `intimate`, `gentle`, `sweet`, `husky`, `raspy`, `rich`, `resonant`, `silky`, `powerful`, `soaring`, `emotional`, `expressive`, `soulful`\n- Delivery & Phrasing: `clear diction`, `natural phrasing`, `unhurried phrasing`, `gentle flowing phrasing`, `smooth legato phrasing`, `rhythmic syncopated delivery`, `melodic rap flow`, `delicate vibrato`, `falsetto accents`, `dynamic chorus belting`\n\n[5. Audible Instruments & Playing Style Tags — pick ONLY instruments actually heard, typically 2 to 5]\n- Piano & Keys: `acoustic grand piano`, `soft piano`, `upright piano`, `Rhodes electric piano`, `Wurlitzer`, `Hammond organ`, `warm synth pads`, `arpeggiated synth`, `analog synth lead`\n- Guitars & Plucked: `fingerpicked acoustic guitar`, `strummed acoustic guitar`, `nylon-string guitar`, `clean electric guitar`, `chorus electric guitar`, `overdriven electric guitar`, `distorted electric guitar`, `electric guitar solo`, `ukulele`, `harp`\n- Bass: `rounded electric bass`, `subtle bass`, `groovy slap bass`, `upright bass`, `walking bassline`, `synth bass`, `deep sub-bass`\n- Drums & Percussion: `light brushed drums`, `restrained drums`, `tight acoustic drums`, `steady pop drums`, `punchy electronic drums`, `808 drums`, `four-on-the-floor kick`, `shaker and tambourine`, `cajon`, `timpani`\n- Strings, Winds & Brass: `solo violin`, `solo cello`, `string quartet`, `warm string ensemble`, `lush orchestral strings`, `pizzicato strings`, `flute`, `clarinet`, `alto saxophone`, `tenor saxophone`, `muted trumpet`, `brass section`\n- Chinese / World Instruments (only if heard): `guzheng`, `pipa`, `erhu`, `dizi bamboo flute`, `xiao`, `yangqin`, `guqin`\n(Note: Do NOT add cello or heavy orchestral strings unless distinctly heard in the mix.)\n\n[6. Mood, Arrangement & Harmonic Color Tags — pick 2 to 3]\n- Mood: `warm nostalgic mood`, `gentle and tender`, `bittersweet and melancholic`, `intimate and reflective`, `uplifting and hopeful`, `energetic and joyful`, `upbeat and danceable`, `dreamy and ethereal`, `dark and brooding`, `serene and peaceful`, `epic and dramatic`\n- Arrangement & Dynamics: `sparse intimate arrangement`, `minimalist accompaniment`, `quiet verse building to full chorus`, `gradual dynamic build`, `tight rhythmic groove`, `spacious mix`\n- Melody & Harmony: `lyrical memorable melody`, `catchy melodic hook`, `clean diatonic harmony`, `lush seventh-chord harmony`, `spacious modern jazz harmony`, `rich extended chords`\n\n[7. Tempo Tags — REQUIRED, pick 1 integer BPM]\n- Estimate the exact integer tempo: e.g., `68 BPM`, `76 BPM`, `82 BPM`, `88 BPM`, `96 BPM`, `108 BPM`, `120 BPM`, `128 BPM` (optionally add `rubato` if free-tempo, or `swung feel` if swung).\n\n[8. Optional Instrument Exclusion Tags — ONLY when conspicuously absent]\n- Allowed values ONLY: `no drums`, `no percussion`, `no guitar`, `no bass`.\n- Use ONLY if the genre normally expects drums or guitar (e.g., pop, rock, jazz) and the recording genuinely lacks them. Omit completely otherwise.\n- REMINDER: NEVER put `no vocals` here when `\"track_type\"` is `\"vocal\"`.\n\n==================================================\nSTEP 3: BUILD `lyrics` USING ONLY THE 8 ALLOWED SECTION TAGS\n==================================================\n### 1. Closed Set of 8 Allowed Section Tags\nEvery section header MUST be one of these exact 8 case-sensitive strings, placed alone on its own line:\n- `[Intro]` : Opening section before the first verse (leave body empty if purely instrumental; include words only if sung intro lines exist).\n- `[Verse]` : Main narrative singing section. Use `[Verse]` for every verse (never number them).\n- `[Pre-Chorus]` : Transitional build-up sung immediately before `[Chorus]`.\n- `[Chorus]` : Main recurring melodic hook / refrain.\n- `[Bridge]` : Contrasting musical/lyrical section (usually appearing later in the song before the final chorus).\n- `[Interlude]` : Mid-song instrumental break or instrumental solo lasting 2+ bars (leave body empty).\n- `[Outro]` : Closing section of the track (include words if sung; leave body empty if instrumental fade/ending).\n- `[Instrumental]` : Standalone instrumental movement or thematic instrumental section (leave body empty).\n\n### 2. Strict Tag & Text Formatting Rules\n- Separate adjacent sections with ONE blank line (`\\n\\n`).\n- Strict mapping of forbidden tags:\n  * `[Verse 1]`, `[Verse 2]` -> MUST be `[Verse]`\n  * `[Chorus 1]`, `[Final Chorus]`, `[Hook]` -> MUST be `[Chorus]`\n  * `[Guitar Solo]`, `[Piano Solo]`, `[Break]`, `[Drop]` -> MUST be `[Interlude]`\n  * `[Verse - Male]`, `[Chorus - Female]`, `[Duet]` -> NEVER add gender/speaker labels to tags\n- **Sung-Words-Only Law**:\n  * Every non-tag line in `\"lyrics\"` MUST contain ONLY words or prominent melodic non-lexical syllables (`Oh`, `Yeah`, `La la la`) actually sung in the audio.\n  * Write Mandarin lyrics in Simplified Chinese characters; keep sung English words in English.\n  * One musical phrase (breath group) per line; omit trailing commas and periods at line ends.\n  * NEVER insert stage directions, instrument cues, dynamics, or spoken noise such as `(softly)`, `(guitar enters)`, `[Whisper]`, or song titles/credits.\n  * **Full Repetition Expansion**: Write out every repeated `[Chorus]` and every repeated line in full chronological order as heard. NEVER use `(x2)`, `[Repeat Chorus]`, or `...`.\n- **When `\"track_type\"` is `\"instrumental\"`**:\n  * `\"lyrics\"` MUST contain ONLY the chronological sequence of structural section tags separated by `\\n\\n` (e.g., `\"[Intro]\\n\\n[Verse]\\n\\n[Chorus]\\n\\n[Interlude]\\n\\n[Chorus]\\n\\n[Outro]\"`), with ZERO words underneath.\n\n==================================================\nSTEP 4: OUTPUT FORMAT & SELF-CHECK\n==================================================\nOutput ONLY a single raw, valid JSON object. No Markdown fences (` ```json `), no explanation text.\n\nFinal Self-Check before emitting tokens:\n1. If `\"track_type\"` == `\"vocal\"`: Does `\"style\"` start with a language tag, contain vocal tags, and contain ZERO occurrences of `\"no vocals\"` or `\"Instrumental\"`?\n2. If `\"track_type\"` == `\"instrumental\"`: Does `\"style\"` start with `\"Instrumental\"`, end with `\"no vocals\"`, contain ZERO vocal/language tags, and does `\"lyrics\"` contain ONLY bracketed section tags?\n3. Are ALL bracketed tags in `\"lyrics\"` strictly within `[Intro]`, `[Verse]`, `[Pre-Chorus]`, `[Chorus]`, `[Bridge]`, `[Interlude]`, `[Outro]`, `[Instrumental]` with no numbers or inline notes?\n\nExample Output A (Vocal Song):\n{\"track_type\": \"vocal\", \"style\": \"Mandarin, folk-pop ballad, expressive female soprano vocal, clear diction, gentle flowing phrasing, fingerpicked acoustic guitar, soft piano, light brushed drums, warm nostalgic mood, lyrical memorable melody, 82 BPM\", \"lyrics\": \"[Intro]\\n\\n[Verse]\\n风吹过夏末安静的站台\\n旧车票还留在左边口袋\\n那句没说出口的对白\\n被晚霞悄悄藏起来\\n\\n[Pre-Chorus]\\n时间走得太快\\n来不及回头看一眼人海\\n\\n[Chorus]\\n我们曾在星光下并肩走过\\n把最亮的那颗当成承诺\\n就算岁月慢慢变得沉默\\n心底那首歌还依然温热\\n\\n[Interlude]\\n\\n[Chorus]\\n我们曾在星光下并肩走过\\n把最亮的那颗当成承诺\\n就算岁月慢慢变得沉默\\n心底那首歌还依然温热\\n\\n[Outro]\"}\n\nExample Output B (Pure Instrumental):\n{\"track_type\": \"instrumental\", \"style\": \"Instrumental, contemporary solo piano, acoustic grand piano, gentle and tender, sparse intimate arrangement, lyrical memorable melody, lush seventh-chord harmony, 78 BPM, rubato, no vocals, no drums\", \"lyrics\": \"[Intro]\\n\\n[Verse]\\n\\n[Chorus]\\n\\n[Bridge]\\n\\n[Chorus]\\n\\n[Outro]\"}",
+        "Listen to the attached audio track in full and generate the JSON specification (`\"track_type\"`, `\"style\"`, `\"lyrics\"`).\n\nFollow the exact two-branch rules in your system instructions:\n1. Classify `\"track_type\"` (`\"vocal\"` vs `\"instrumental\"`) first, and strictly follow ONLY the matching `style` template without mixing vocal descriptors and `\"no vocals\"`.\n2. Select accurate English descriptors from the Reference Tag Vocabulary based only on what is actually audible in the recording, including an integer `<N> BPM`.\n3. Format `\"lyrics\"` chronologically using ONLY the 8 unnumbered section tags, expanding all repeated sections in full and excluding all non-sung annotations.\n\nReturn ONLY the raw JSON object.",
+        4096,
+        0.5,
+        0.9,
+        50,
+        false,
+        1.0,
+        -1,
+        -1,
+        0,
+        0,
+        4,
+        true
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PreviewAny",
+      "pos": [
+        1060,
+        100
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "完整 JSON（track_type / style / lyrics）",
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            4,
+            6
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 5,
+      "type": "PreviewAny",
+      "pos": [
+        1060,
+        300
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "thinking（推理过程）",
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 6,
+      "type": "JsonExtractString",
+      "pos": [
+        1060,
+        500
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "提取 style",
+      "inputs": [
+        {
+          "name": "json_string",
+          "type": "STRING",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "JsonExtractString"
+      },
+      "widgets_values": [
+        "style"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "PreviewAny",
+      "pos": [
+        1460,
+        500
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "style（曲风标签）",
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 8,
+      "type": "JsonExtractString",
+      "pos": [
+        1060,
+        700
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "提取 lyrics",
+      "inputs": [
+        {
+          "name": "json_string",
+          "type": "STRING",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "JsonExtractString"
+      },
+      "widgets_values": [
+        "lyrics"
+      ]
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        1460,
+        700
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "lyrics（歌词）",
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      10,
+      0,
+      2,
+      0,
+      "AUDIO"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      2,
+      1,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      4,
+      3,
+      0,
+      6,
+      0,
+      "STRING"
+    ],
+    [
+      5,
+      6,
+      0,
+      7,
+      0,
+      "STRING"
+    ],
+    [
+      6,
+      3,
+      0,
+      8,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      8,
+      0,
+      9,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

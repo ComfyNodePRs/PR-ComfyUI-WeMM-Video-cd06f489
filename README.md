@@ -25,6 +25,17 @@ Drag the file onto the ComfyUI canvas (or **Workflow → Open**) to load it:
    - `text` — the finished video description
    - `thinking` — the model's reasoning trace
 
+### Audio example: reverse-engineer song prompts
+
+![Song-prompt example workflow](docs/images/workflow-song-prompt.png)
+
+[`workflow/wemm-video-song-prompt.json`](workflow/wemm-video-song-prompt.json) —
+feed a song in and get structured tags plus lyrics back:
+**Load Audio** → **WeMM-Video Inference** (`WeMM-Video-2B`, audio-only input) →
+the model returns one JSON object (`track_type` / `style` / `lyrics`), which two
+**Json Extract String** nodes split into separate previews. Replace the audio
+file with your own track.
+
 ## Installation
 
 1. Clone this repository into ComfyUI's `custom_nodes` directory:
@@ -243,6 +254,16 @@ ComfyUI 自定义节点，用于 [腾讯 WeMM-Video](https://github.com/Tencent/
 3. 两个 **Preview as Text** 节点分别展示两路输出：
    - `text` — 成品视频描述
    - `thinking` — 模型的推理过程
+
+### 音频示例：反推歌曲提示词
+
+![反推歌曲提示词示例工作流](docs/images/workflow-song-prompt.png)
+
+[`workflow/wemm-video-song-prompt.json`](workflow/wemm-video-song-prompt.json) ——
+输入一首歌，返回结构化标签与歌词：**加载音频** → **WeMM-Video Inference**
+（`WeMM-Video-2B`，纯音频输入）→ 模型输出一个 JSON 对象
+（`track_type` / `style` / `lyrics`），再由两个 **Json Extract String** 节点
+拆成独立预览。把音频文件换成你自己的歌曲即可。
 
 ### 安装
 
