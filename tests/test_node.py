@@ -250,3 +250,26 @@ def test_run_auto_resolve_with_video_wrapper_object(monkeypatch, tmp_path):
     assert req.max_frames == 4
     assert req.total_pixels >= 32768
     assert 64 <= req.max_new_tokens <= 512
+
+
+def test_run_audio_only_auto_resolve(monkeypatch, tmp_path):
+    # Regression (user workflow "WeMM-Video-反推歌曲提示词"): audio-only input
+    # crashed _auto_resolve with "Boolean value of Tensor with more than one
+    # value is ambiguous" — audio.get("waveform") is a torch Tensor and was
+    # tested for truthiness. Any -1 param + audio input = crash.
+    import torch
+    node = make_node()
+    captured = _patch_backends(monkeypatch, tmp_path)
+    monkeypatch.setattr(W, "_gpu_total_bytes", lambda: 8 * GIB)
+    monkeypatch.setattr(W, "_model_weight_bytes", lambda p: GIB)
+    monkeypatch.setattr(W, "_kv_bytes", lambda p: 64 * 1024)
+    # 10 s of stereo audio at 16 kHz, ComfyUI AUDIO dict shape [B, C, T].
+    audio = {"waveform": torch.zeros(1, 2, 160000), "sample_rate": 16000}
+    _run(node, max_new_tokens=-1, fps=-1, max_frames=-1, total_pixels=-1,
+         audio=audio)
+    req = captured["req"]
+    # The audio was saved (real soundfile write) and handed to the backend...
+    assert req.audio_path is not None
+    assert Path(req.audio_path).name == "audio.wav"
+    # ...and its length fed the auto-resolution without raising.
+    assert req.context_size >= 4096

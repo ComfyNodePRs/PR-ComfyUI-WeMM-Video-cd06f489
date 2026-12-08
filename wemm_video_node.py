@@ -105,9 +105,12 @@ def _auto_resolve(model, model_path, kind, gpu_layers, max_new_tokens, fps,
         video_frames=video_frames,
         image_pixels=(int(images.shape[0]) * int(images.shape[1]) *
                       int(images.shape[2])) if images is not None else 0,
+        # NOTE: never test audio["waveform"] for truthiness — it is a torch
+        # Tensor and bool() of a multi-element tensor raises. Use is-not-None.
         audio_seconds=(float(audio["waveform"].shape[-1]) /
                        float(audio["sample_rate"])
-                       if isinstance(audio, dict) and audio.get("waveform")
+                       if isinstance(audio, dict)
+                       and audio.get("waveform") is not None
                        and audio.get("sample_rate") else 0.0))
     logger.info("[WeMM-Video] auto params for %s: %s", model, resolved)
     return (resolved["max_new_tokens"], resolved["fps"],
