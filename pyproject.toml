@@ -1,0 +1,32 @@
+[project]
+name = "wemm-video"
+description = "ComfyUI node for Tencent WeMM-Video omni-modal understanding: prompt plus optional images, audio and video in; text answer out, with the model's reasoning separated into a second thinking output."
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "transformers==5.2.0",
+    "accelerate>=1.0",
+    "huggingface_hub>=0.24",
+    "torch>=2.10",
+    "torchvision",
+    "pillow",
+    "soundfile",
+    "av",
+    "torchcodec",
+    "scipy",
+    "numpy",
+    "requests",
+    "fla-core==0.6.1",
+]
+classifiers = [
+    "Operating System :: OS Independent",
+    "Environment :: GPU :: NVIDIA CUDA",
+]
+
+[project.urls]
+Repository = "https://github.com/ahkimkoo/ComfyUI-WeMM-Video"
+"Bug Tracker" = "https://github.com/ahkimkoo/ComfyUI-WeMM-Video/issues"
+
+[tool.comfy]
+PublisherId = "ahkimkoo"
+DisplayName = "WeMM-Video"
