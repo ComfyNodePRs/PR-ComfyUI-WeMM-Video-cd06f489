@@ -6,7 +6,7 @@ A ComfyUI custom node for [Tencent WeMM-Video](https://github.com/Tencent/WeMM-V
 give it a prompt plus optional images, audio and/or video, and it returns the model's answer as text —
 with the model's reasoning separated into a second `thinking` output.
 
-Available on the [Comfy Registry](https://registry.comfy.org): `comfy node install wemm-video`.
+Available on the [Comfy Registry](https://registry.comfy.org): `comfy node install ComfyUI-WeMM-Video`.
 
 ---
 
@@ -34,7 +34,7 @@ Drag the file onto the ComfyUI canvas (or **Workflow → Open**) to load it:
    git clone https://github.com/ahkimkoo/ComfyUI-WeMM-Video.git
    ```
 
-   Or install from the registry: `comfy node install wemm-video` (or via ComfyUI-Manager).
+   Or install from the registry: `comfy node install ComfyUI-WeMM-Video` (or via ComfyUI-Manager).
 
 2. Install the Python dependencies (in your ComfyUI virtualenv):
 
@@ -228,7 +228,7 @@ ComfyUI 自定义节点，用于 [腾讯 WeMM-Video](https://github.com/Tencent/
 输入提示词 + 可选的图片 / 音频 / 视频，输出模型的文本回答，并把模型的推理过程分离到第二个
 `thinking` 输出槽。
 
-也可通过 Comfy Registry 安装：`comfy node install wemm-video`。
+也可通过 Comfy Registry 安装：`comfy node install ComfyUI-WeMM-Video`。
 
 ### 示例工作流
 
@@ -253,7 +253,7 @@ ComfyUI 自定义节点，用于 [腾讯 WeMM-Video](https://github.com/Tencent/
    git clone https://github.com/ahkimkoo/ComfyUI-WeMM-Video.git
    ```
 
-   或从 registry 安装：`comfy node install wemm-video`（也可通过 ComfyUI-Manager）。
+   或从 registry 安装：`comfy node install ComfyUI-WeMM-Video`（也可通过 ComfyUI-Manager）。
 
 2. 在 ComfyUI 的虚拟环境里安装依赖：
 
