@@ -1,5 +1,5 @@
 [project]
-name = "ComfyUI-WeMM-Video"
+name = "ComfyUI-WeMM-Video-Omni"
 description = "ComfyUI node for Tencent WeMM-Video omni-modal understanding: prompt plus optional images, audio and video in; text answer out, with the model's reasoning separated into a second thinking output."
 version = "1.0.0"
 requires-python = ">=3.10"
@@ -29,4 +29,4 @@ Repository = "https://github.com/ahkimkoo/ComfyUI-WeMM-Video"
 
 [tool.comfy]
 PublisherId = "ahkimkoo"
-DisplayName = "ComfyUI-WeMM-Video"
+DisplayName = "ComfyUI-WeMM-Video-Omni"
