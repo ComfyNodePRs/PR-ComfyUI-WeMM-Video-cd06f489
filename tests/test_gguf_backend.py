@@ -15,7 +15,8 @@ def req(**kw):
 def test_command_images_and_video_audio():
     cmd = build_command(req(
         image_paths=[Path("/a.png"), Path("/b.png")],
-        video_path=Path("/v.mp4"), use_video_audio=True),
+        video_path=Path("/v.mp4"), use_video_audio=True,
+        context_size=4096),
         runner="/bin/wemm-native", output_path=Path("/o.json"))
     assert cmd[0] == "/bin/wemm-native"
     assert cmd[:4] == ["/bin/wemm-native", "--model", "/m/language.gguf", "--mmproj"]
@@ -24,6 +25,8 @@ def test_command_images_and_video_audio():
     assert "--system" in cmd and "You are a helpful assistant." in cmd
     assert "--prompt" in cmd and "hi" in cmd
     assert "--batch" in cmd and "512" in cmd
+    context_index = cmd.index("--context")
+    assert cmd[context_index + 1] == "4096"
     assert cmd.count("--image") == 2 and "/a.png" in cmd and "/b.png" in cmd
     assert "--video-audio" in cmd and "/v.mp4" in cmd
     assert "--audio" not in cmd          # video-audio forbids separate audio

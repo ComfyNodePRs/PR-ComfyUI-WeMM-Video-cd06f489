@@ -68,6 +68,38 @@ def test_load_installs_shims_in_order(monkeypatch):
     # load (that is when the remote module enters sys.modules).
     assert order == ["shim", "proc", "model", "cache-patch"]
 
+def test_load_raises_on_silent_cpu_offload(monkeypatch):
+    # device_map="auto" never raises when VRAM is short: accelerate silently
+    # places whole modules on cpu/disk, and the FP8 path then crashes deep
+    # inside generate with "Expected a cuda device, but got: cpu". Detect the
+    # offload at load time and fail with the same clear OOM message instead.
+    tb._cache.clear()
+    class Offloaded:
+        hf_device_map = {"": "cpu", "model.language_model.layers.0": "cpu",
+                         "model.language_model.layers.1": "cuda:0"}
+    monkeypatch.setattr(tb, "AutoProcessor", lambda **kw: _FakeProc())
+    monkeypatch.setattr(tb, "AutoModelForImageTextToText",
+                        lambda **kw: Offloaded())
+    with pytest.raises(RuntimeError, match="Out of memory"):
+        tb.TransformersBackend()._load(req(model_name="WeMM-Video-4B-FP8"))
+    # the half-offloaded model must not linger in the cache
+    assert "WeMM-Video-4B-FP8" not in tb._cache
+
+def test_load_ok_when_fully_on_gpu(monkeypatch):
+    tb._cache.clear()
+    class OnGpu:
+        hf_device_map = {"": "cuda:0", "model.layers.0": "cuda:0"}
+    monkeypatch.setattr(tb, "AutoProcessor", lambda **kw: _FakeProc())
+    monkeypatch.setattr(tb, "AutoModelForImageTextToText",
+                        lambda **kw: OnGpu())
+    tb.TransformersBackend()._load(req(model_name="WeMM-Video-4B-FP8"))
+    assert "WeMM-Video-4B-FP8" in tb._cache
+    tb._cache.clear()
+
+class _FakeProc:
+    def apply_chat_template(self, *a, **kw):
+        raise AssertionError("not used in _load tests")
+
 def test_patch_wemm_remote_cache_adds_get_query_offset():
     # The WeMM remote code defines Qwen3_5DynamicCache as a bare class (no
     # Cache base), written against transformers 5.2. Newer hosts (5.25+)

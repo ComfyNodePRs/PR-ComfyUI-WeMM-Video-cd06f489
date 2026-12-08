@@ -12,5 +12,17 @@ torchcodec
 scipy
 numpy
 requests
+# Optional fast-path kernels for the transformers backend (vendor remote code
+# logs "fast path is not available ... Falling back to torch implementation"
+# without them; ~2x faster decode on BF16). Install as fla-core, NOT the
+# flash-linear-attention meta-package: the meta-package requires
+# transformers>=5.6.2 and would break the 5.2.0 pin above.
+# fla-core==0.6.1 is pure Python + Triton JIT kernels.
+# causal-conv1d compiles a CUDA extension at install time: it needs a CUDA
+# toolkit (nvcc) matching your torch build. If GitHub is unreachable, setup.py
+# may crash while probing for a prebuilt wheel — retry with
+# CAUSAL_CONV1D_FORCE_BUILD=TRUE, or comment the line out to skip it.
+fla-core==0.6.1
+causal-conv1d==1.7.0
 # dev
 pytest

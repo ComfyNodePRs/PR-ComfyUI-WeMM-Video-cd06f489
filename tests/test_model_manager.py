@@ -9,15 +9,20 @@ def _write_index(d, n_shards):
                        for i in range(1, n_shards + 1)},
     }))
 
-def test_registry_has_exactly_six_models():
+def test_registry_has_exactly_eight_models():
     assert set(mm.MODELS) == {
-        "WeMM-Video-2B","WeMM-Video-4B","WeMM-Video-9B",
+        "WeMM-Video-2B","WeMM-Video-4B","WeMM-Video-9B","WeMM-Video-9B-FP8",
+        "WeMM-Video-4B-FP8",
         "WeMM-Video-2B-GGUF","WeMM-Video-4B-GGUF","WeMM-Video-9B-GGUF",
     }
     assert mm.get_kind("WeMM-Video-9B") == "bf16"
     assert mm.get_kind("WeMM-Video-4B-GGUF") == "gguf"
     assert mm.get_model_info("WeMM-Video-2B")["repo_id"] == "tencent/WeMM-Video-2B"
     assert mm.get_model_info("WeMM-Video-9B-GGUF")["repo_id"] == "tencent/WeMM-Video-9B-GGUF"
+    assert mm.get_model_info("WeMM-Video-9B-FP8")["repo_id"] == "tencent/WeMM-Video-9B-FP8"
+    assert mm.get_kind("WeMM-Video-9B-FP8") == "bf16"
+    assert mm.get_model_info("WeMM-Video-4B-FP8")["repo_id"] == "tencent/WeMM-Video-4B-FP8"
+    assert mm.get_kind("WeMM-Video-4B-FP8") == "bf16"
 
 def test_unknown_model_raises_with_valid_names():
     with pytest.raises(KeyError):

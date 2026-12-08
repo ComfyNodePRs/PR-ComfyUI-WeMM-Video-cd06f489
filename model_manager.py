@@ -10,6 +10,12 @@ MODELS: dict[str, dict] = {
     "WeMM-Video-2B": {"repo_id": "tencent/WeMM-Video-2B", "kind": "bf16"},
     "WeMM-Video-4B": {"repo_id": "tencent/WeMM-Video-4B", "kind": "bf16"},
     "WeMM-Video-9B": {"repo_id": "tencent/WeMM-Video-9B", "kind": "bf16"},
+    # FP8 Block128 variant: ~13.1 GiB single-file weights (vs 19.6 GiB bf16).
+    # Loaded by the same transformers path (kind "bf16" = transformers backend);
+    # quantized layers keep native FP8 dtype after load. Vendor-verified with
+    # transformers 5.2.0 on a single L20.
+    "WeMM-Video-9B-FP8": {"repo_id": "tencent/WeMM-Video-9B-FP8", "kind": "bf16"},
+    "WeMM-Video-4B-FP8": {"repo_id": "tencent/WeMM-Video-4B-FP8", "kind": "bf16"},
     "WeMM-Video-2B-GGUF": {"repo_id": "tencent/WeMM-Video-2B-GGUF", "kind": "gguf"},
     "WeMM-Video-4B-GGUF": {"repo_id": "tencent/WeMM-Video-4B-GGUF", "kind": "gguf"},
     "WeMM-Video-9B-GGUF": {"repo_id": "tencent/WeMM-Video-9B-GGUF", "kind": "gguf"},

@@ -138,6 +138,19 @@ class TransformersBackend(Backend):
                     f"Out of memory loading {req.model_name}. "
                     "Free VRAM or pick a GGUF / smaller model.") from exc
             raise
+        # device_map="auto" never raises when VRAM is short: accelerate
+        # silently places whole modules on cpu/disk, and the FP8/vision paths
+        # then crash deep inside generate with "Expected a cuda device, but
+        # got: cpu". Detect the offload here and fail with the same clear OOM
+        # message the explicit-OOM path above produces.
+        device_map = getattr(model, "hf_device_map", None) or {}
+        offloaded = sorted({d for d in device_map.values() if d in ("cpu", "disk")})
+        if offloaded:
+            del model  # release the offloaded weights (traceback would pin them)
+            raise RuntimeError(
+                f"Out of memory loading {req.model_name}: device_map=auto "
+                f"placed {len(offloaded)} module(s) on {offloaded[0]}. "
+                "Free VRAM or pick a GGUF / smaller model.")
         # The model load is what imports WeMM's remote code; patch the
         # vendored cache class before the first forward/generate runs.
         _patch_wemm_remote_cache()
